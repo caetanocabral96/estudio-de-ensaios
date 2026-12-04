@@ -1808,6 +1808,7 @@
             
             try {
                 const res = await fetch(`${POCKETBASE_URL}/api/collections/projetos/records?sort=-updated&perPage=200`);
+                if (res.status === 401) { window.location.href = '/api/login'; return; }
                 const data = await res.json();
                 const allProjects = data.items || [];
                 
