@@ -3,6 +3,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Estúdio de Ensaios Substack</title>
+
+    <!-- Fontes para o modo livro -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
     <script>
         // Aplica o tema salvo ANTES do primeiro render (evita flash e garante que a preferência persista)
         (function () {
@@ -104,69 +109,118 @@
             transform: rotate(180deg);
         }
 
-        /* --- MODO LIVRO (tela cheia, duas páginas) --- */
-        #book-mode { display: none; position: fixed; inset: 0; z-index: 200; background: #17120d; }
+        /* --- MODO LIVRO: paginação real, duas páginas por vez --- */
+        #book-mode {
+            display: none; position: fixed; inset: 0; z-index: 200; background: #17120d;
+            --page-w: 620px;      /* largura visível de cada página */
+            --spine: 44px;        /* lombada entre as duas */
+            --inner: 66px;        /* margem interna de cada página */
+            --page-h: 800px;      /* altura da página */
+            --content-w: calc(var(--page-w) - var(--inner) * 2);
+            --gutter: calc(var(--spine) + var(--inner) * 2);
+            --font: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+        }
         #book-mode.active { display: flex; }
 
+        .book-bar {
+            display: flex; align-items: center; gap: 16px; padding: 0 16px; height: 52px;
+            flex-shrink: 0; color: #b6a892; background: #17120d;
+            border-bottom: 1px solid rgba(255,255,255,.06);
+        }
+
         .book-stage {
-            flex: 1; display: flex; align-items: stretch; justify-content: center;
-            padding: 36px 48px 36px 72px; overflow: hidden;
+            flex: 1; display: flex; align-items: center; justify-content: center;
+            padding: 28px 48px 28px 72px; overflow: hidden; min-height: 0;
             transition: padding-left .28s cubic-bezier(.4,0,.2,1);
         }
-        /* Drawer aberto empurra o livro em vez de cobri-lo */
         #book-mode.drawer-open .book-stage { padding-left: 404px; }
 
         .book {
-            position: relative; width: 100%; max-width: 1380px; height: 100%; display: flex;
-            border-radius: 3px; overflow: hidden;
+            position: relative; flex: 0 0 auto; overflow: hidden;
+            width: calc(var(--page-w) * 2 + var(--spine));
+            height: var(--page-h);
+            border-radius: 3px; background: #f7f2e2;
             box-shadow: 0 24px 70px rgba(0,0,0,.65), 0 0 0 1px rgba(0,0,0,.35);
-            background: #f7f2e2;
         }
 
-        /* Lombada: sombra central, é o que dá a leitura de "livro aberto" */
+        /* Lombada: dobra central entre as duas páginas */
         .book::after {
-            content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 130px;
-            transform: translateX(-50%); pointer-events: none; z-index: 2;
+            content: ''; position: absolute; top: 0; bottom: 0; z-index: 3; pointer-events: none;
+            left: calc(var(--page-w) + var(--spine) / 2); width: calc(var(--spine) + 80px);
+            transform: translateX(-50%);
             background: linear-gradient(90deg,
-                rgba(110,90,60,0) 0%, rgba(110,90,60,.10) 42%,
-                rgba(110,90,60,.20) 50%, rgba(110,90,60,.10) 58%, rgba(110,90,60,0) 100%);
+                rgba(120,98,64,0) 0%, rgba(120,98,64,.07) 36%,
+                rgba(110,88,56,.17) 50%, rgba(120,98,64,.07) 64%, rgba(120,98,64,0) 100%);
+            box-shadow: inset 0 0 0 1px rgba(120,98,64,.05);
         }
 
-        .book-pages {
-            width: 100%; height: 100%; overflow-y: auto; scrollbar-width: thin;
-            display: flex; flex-direction: column;
+        /* O rolo de páginas: desloca de duas em duas */
+        #book-mode #editor-container-final { min-height: 0 !important; height: 100%; }
+        #book-mode #book-editor-mount {
+            height: 100%; transition: transform .32s cubic-bezier(.4,0,.2,1); will-change: transform;
         }
-        .book-pages::-webkit-scrollbar { width: 10px; }
-        .book-pages::-webkit-scrollbar-thumb { background: rgba(120,100,70,.3); border-radius: 5px; }
-
-        /* Cadeia de flex para o texto preencher a página inteira */
-        #book-mode .book-pages > #editor-container-final {
-            flex: 1 0 auto; display: flex; flex-direction: column;
-        }
-        #book-mode #book-toolbar-slot { flex-shrink: 0; }
-        #book-mode #book-editor-mount { flex: 1 0 auto; display: flex; flex-direction: column; }
         #book-mode #quill-editor-final {
-            height: auto !important; flex: 1 0 auto !important; display: flex; flex-direction: column;
+            height: 100% !important; width: var(--page-w) !important; overflow: visible !important;
+            border: 0;
         }
 
-        /* Toolbar integrada ao papel: discreta, sem barra branca cortando a página */
-        #book-mode .ql-toolbar.ql-snow {
-            background: transparent; border: 0; border-bottom: 1px solid rgba(120,100,70,.14);
-            padding: 4px 12px; opacity: .28; transition: opacity .25s;
-        }
-        #book-mode .ql-toolbar.ql-snow:hover,
-        #book-mode .ql-toolbar.ql-snow:focus-within { opacity: 1; }
-        #book-mode .ql-toolbar.ql-snow .ql-stroke { stroke: #6b5f4c; }
-        #book-mode .ql-toolbar.ql-snow .ql-fill { fill: #6b5f4c; }
-        #book-mode .ql-toolbar.ql-snow .ql-picker { color: #6b5f4c; }
-
+        /* Cada coluna é uma página: column-fill auto = preenche até o fim e
+           só então passa para a próxima. É isso que impede o Enter de pular. */
         #book-mode #quill-editor-final .ql-editor {
-            height: auto; min-height: 100%; column-count: 2; column-gap: 104px;
-            padding: 64px 78px 88px;
-            font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
+            height: 100%; overflow: visible;
+            /* largura exata de 1 coluna evita o esticamento que desalinha as páginas */
+            width: calc(var(--content-w) + var(--inner)) !important;
+            column-width: var(--content-w); column-gap: var(--gutter); column-fill: auto;
+            padding: 62px 0 74px var(--inner);
+            font-family: var(--font);
             font-size: 19px; line-height: 1.78; color: #2f2921;
             text-align: justify; hyphens: auto; -webkit-hyphens: auto;
         }
+
+        .book-pageno {
+            position: absolute; bottom: 30px; z-index: 4; pointer-events: none;
+            font-size: 12.5px; letter-spacing: .06em; color: #a2957d;
+            font-family: Georgia, serif;
+        }
+        .book-pageno.left { left: calc(var(--page-w) / 2 - 40px); width: 80px; text-align: center; }
+        .book-pageno.right {
+            left: calc(var(--page-w) + var(--spine) + var(--page-w) / 2 - 40px); width: 80px; text-align: center;
+        }
+
+        .book-nav {
+            flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            color: #9a8c76; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09);
+            transition: background .18s, color .18s, opacity .18s;
+        }
+        .book-nav:hover:not(:disabled) { background: rgba(255,255,255,.12); color: #f0e6d2; }
+        .book-nav:disabled { opacity: .25; cursor: default; }
+        .book-nav.left { margin-right: 14px; }
+        .book-nav.right { margin-left: 14px; }
+
+        /* Toolbar na barra escura, fora do papel */
+        #book-mode .ql-toolbar.ql-snow {
+            background: transparent; border: 0; padding: 0; display: flex; flex-wrap: nowrap;
+        }
+        #book-mode .ql-toolbar.ql-snow .ql-stroke { stroke: #a89a84; }
+        #book-mode .ql-toolbar.ql-snow .ql-fill { fill: #a89a84; }
+        #book-mode .ql-toolbar.ql-snow .ql-picker { color: #a89a84; }
+        #book-mode .ql-toolbar.ql-snow button:hover .ql-stroke,
+        #book-mode .ql-toolbar.ql-snow .ql-picker:hover .ql-stroke { stroke: #f0e6d2; }
+        #book-mode .ql-toolbar.ql-snow button:hover .ql-fill,
+        #book-mode .ql-toolbar.ql-snow .ql-picker:hover .ql-fill { fill: #f0e6d2; }
+        #book-mode .ql-toolbar.ql-snow .ql-picker-options {
+            background: #2a231b; border-color: rgba(255,255,255,.12);
+        }
+
+        .book-select {
+            background: rgba(255,255,255,.06); color: #d8ccb8; border-radius: 7px;
+            border: 1px solid rgba(255,255,255,.1); padding: 5px 8px; font-size: 12.5px;
+            outline: none; cursor: pointer; max-width: 148px;
+        }
+        .book-select:hover { background: rgba(255,255,255,.11); }
+        .book-count { font-size: 12.5px; color: #8d7f69; font-variant-numeric: tabular-nums; min-width: 62px; text-align: center; }
+
 
         /* Tipografia de livro */
         #book-mode .ql-editor p { margin: 0 0 .1em; text-indent: 1.6em; }
@@ -250,12 +304,24 @@
 
     <!-- MODO LIVRO: tela cheia, duas páginas -->
     <div id="book-mode" class="flex-col">
-        <div class="flex items-center justify-between px-6 h-12 shrink-0 text-[#b6a892]">
-            <div class="flex items-center gap-3 min-w-0">
+        <div class="book-bar">
+            <div class="flex items-center gap-2.5 min-w-0 shrink-0">
                 <i class="ph ph-book-open-text text-lg shrink-0"></i>
-                <span id="book-title" class="text-sm font-medium truncate"></span>
+                <span id="book-title" class="text-sm font-medium truncate max-w-[180px]"></span>
             </div>
-            <div class="flex items-center gap-1 shrink-0">
+
+            <div id="book-toolbar-slot" class="flex-1 flex justify-center min-w-0 overflow-hidden"></div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <select id="book-font" class="book-select" title="Fonte do livro">
+                    <option value="georgia">Georgia</option>
+                    <option value="eb-garamond">EB Garamond</option>
+                    <option value="crimson">Crimson Pro</option>
+                    <option value="lora">Lora</option>
+                    <option value="libre-baskerville">Libre Baskerville</option>
+                    <option value="spectral">Spectral</option>
+                </select>
+                <span id="book-count" class="book-count">1–2</span>
                 <button id="btn-book-drafts" class="p-2 rounded hover:bg-white/10 hover:text-[#f0e6d2] transition" title="Rascunhos (Ctrl+B)">
                     <i class="ph ph-notebook text-lg"></i>
                 </button>
@@ -267,14 +333,21 @@
         </div>
 
         <div class="book-stage">
+            <button id="book-prev" class="book-nav left" title="Páginas anteriores (←)">
+                <i class="ph ph-caret-left text-lg"></i>
+            </button>
+
             <div class="book">
-                <div class="book-pages">
-                    <div id="editor-container-final">
-                        <div id="book-toolbar-slot"></div>
-                        <div id="book-editor-mount"></div>
-                    </div>
+                <div id="editor-container-final">
+                    <div id="book-editor-mount"></div>
                 </div>
+                <div id="book-pageno-left" class="book-pageno left"></div>
+                <div id="book-pageno-right" class="book-pageno right"></div>
             </div>
+
+            <button id="book-next" class="book-nav right" title="Próximas páginas (→)">
+                <i class="ph ph-caret-right text-lg"></i>
+            </button>
         </div>
 
         <aside id="book-drawer" class="hidden">
@@ -627,6 +700,7 @@
 
             // Aba de Texto Final
             finalTextContent: '',
+            bookFont: 'georgia',
             
             // Sistema de Paineis Visíveis (Modo Triplo)
             panels: { whiteboard: true, drafts: true, final: false }
@@ -859,12 +933,20 @@
                 active && active.content ? active.content : '<p style="opacity:.5">Rascunho vazio.</p>';
         };
 
+        const relayoutAfterDrawer = () => setTimeout(() => {
+            if (!bookActive()) return;
+            layoutBook();
+            measureBook();
+            setBookSpread(Math.floor(caretPage() / 2));
+        }, 340);
+
         const openBookDrawer = () => {
             renderBookDrafts();
             document.getElementById('book-drawer').classList.add('open');
             document.getElementById('book-drawer').classList.remove('hidden');
             document.getElementById('book-drawer-handle').classList.add('hidden');
             document.getElementById('book-mode').classList.add('drawer-open');
+            relayoutAfterDrawer();
         };
 
         const closeBookDrawer = () => {
@@ -876,13 +958,120 @@
                 if (!drawer.classList.contains('open')) drawer.classList.add('hidden');
             }, 280);
             document.getElementById('book-drawer-handle').classList.remove('hidden');
+            relayoutAfterDrawer();
+        };
+
+        // --- MODO LIVRO: paginação ---
+        const BOOK_FONTS = {
+            'georgia': "Georgia, 'Iowan Old Style', 'Palatino Linotype', serif",
+            'eb-garamond': "'EB Garamond', Georgia, serif",
+            'crimson': "'Crimson Pro', Georgia, serif",
+            'lora': "'Lora', Georgia, serif",
+            'libre-baskerville': "'Libre Baskerville', Georgia, serif",
+            'spectral': "'Spectral', Georgia, serif",
+        };
+
+        let bookSpread = 0;
+        let bookPages = 1;
+
+        const bookActive = () => document.getElementById('book-mode').classList.contains('active');
+        const bookEditor = () => document.querySelector('#book-mode .ql-editor');
+        const bookVar = (n) =>
+            parseFloat(getComputedStyle(document.getElementById('book-mode')).getPropertyValue(n));
+        const bookStep = () => bookVar('--page-w') + bookVar('--spine');
+
+        // Dimensiona a página conforme a tela; com o drawer aberto, apenas escala
+        // (assim a paginação não muda quando você puxa os rascunhos)
+        const layoutBook = () => {
+            const stage = document.querySelector('#book-mode .book-stage');
+            const cs = getComputedStyle(stage);
+            const availH = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+            const baseW = window.innerWidth - 72 - 48 - 112;
+            const pageW = Math.max(300, Math.min(Math.floor((baseW - 44) / 2), 780));
+            const pageH = Math.max(340, Math.min(Math.floor(availH), 1040));
+
+            const mode = document.getElementById('book-mode');
+            mode.style.setProperty('--page-w', pageW + 'px');
+            mode.style.setProperty('--page-h', pageH + 'px');
+
+            const bookW = pageW * 2 + bookVar('--spine');
+            const fitW = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 112;
+            const scale = Math.min(1, fitW / bookW);
+            document.querySelector('#book-mode .book').style.transform =
+                scale < 1 ? `scale(${scale})` : '';
+        };
+
+        // Conta quantas páginas o texto ocupa
+        const measureBook = () => {
+            const ed = bookEditor();
+            const mount = document.getElementById('book-editor-mount');
+            if (!ed) return 1;
+            const step = bookStep();
+            const inner = bookVar('--inner');
+            const prev = mount.style.transform;
+            mount.style.transform = 'none';
+            const edLeft = ed.getBoundingClientRect().left;
+            let maxRight = inner;
+            for (const el of ed.children) {
+                const r = el.getBoundingClientRect();
+                if (r.width || r.height) maxRight = Math.max(maxRight, r.right - edLeft);
+            }
+            mount.style.transform = prev;
+            bookPages = Math.max(1, Math.floor((maxRight - inner) / step) + 1);
+            return bookPages;
+        };
+
+        const caretPage = () => {
+            const ed = bookEditor();
+            if (!ed) return 0;
+            const sel = window.getSelection();
+            if (!sel || !sel.rangeCount) return 0;
+            const range = sel.getRangeAt(0);
+            let rect = range.getBoundingClientRect();
+            if (!rect || (!rect.width && !rect.height)) {
+                const node = range.startContainer.nodeType === 1
+                    ? range.startContainer : range.startContainer.parentElement;
+                rect = node ? node.getBoundingClientRect() : null;
+            }
+            if (!rect) return 0;
+            const x = rect.left - ed.getBoundingClientRect().left;
+            const page = Math.floor((x - bookVar('--inner') + 2) / bookStep());
+            return Math.max(0, Math.min(bookPages - 1, page));
+        };
+
+        const setBookSpread = (s) => {
+            const maxSpread = Math.max(0, Math.ceil(bookPages / 2) - 1);
+            bookSpread = Math.max(0, Math.min(maxSpread, s));
+            document.getElementById('book-editor-mount').style.transform =
+                `translateX(${-bookSpread * 2 * bookStep()}px)`;
+
+            const left = bookSpread * 2 + 1;
+            const right = Math.min(bookSpread * 2 + 2, bookPages);
+            document.getElementById('book-count').textContent = right > left ? `${left}–${right}` : `${left}`;
+            document.getElementById('book-pageno-left').textContent = left;
+            document.getElementById('book-pageno-right').textContent = right > left ? right : '';
+            document.getElementById('book-prev').disabled = bookSpread === 0;
+            document.getElementById('book-next').disabled = bookSpread >= maxSpread;
+        };
+
+        // Só vira a página quando o cursor sai do que está visível
+        const ensureCaretVisible = () => {
+            const p = caretPage();
+            if (p < bookSpread * 2 || p > bookSpread * 2 + 1) setBookSpread(Math.floor(p / 2));
+        };
+
+        const applyBookFont = (key) => {
+            document.getElementById('book-mode').style.setProperty('--font', BOOK_FONTS[key] || BOOK_FONTS['georgia']);
+            state.bookFont = key;
+            document.getElementById('book-font').value = key;
+            triggerAutoSave();
         };
 
         const openBookMode = () => {
             const root = document.getElementById('book-mode');
             root.classList.add('active');
-            document.getElementById('book-title').textContent =
-                dom.inputTitle.value || 'Novo Ensaio';
+            document.getElementById('book-title').textContent = dom.inputTitle.value || 'Novo Ensaio';
+            applyBookFont(state.bookFont || 'georgia');
 
             // Move o editor e a toolbar reais para o livro: mesmo Quill, mesmo estado.
             if (!bookMounted) {
@@ -898,7 +1087,12 @@
             closeBookDrawer();
             document.body.style.overflow = 'hidden';
             quillFinal.focus();
-            quillFinal.setSelection(quillFinal.getLength(), 0);
+
+            requestAnimationFrame(() => {
+                layoutBook();
+                measureBook();
+                setBookSpread(Math.floor(caretPage() / 2));
+            });
         };
 
         const closeBookMode = () => {
@@ -911,6 +1105,7 @@
                 const mount = document.getElementById('book-editor-mount');
                 if (toolbar) container.insertBefore(toolbar, container.firstChild);
                 if (mount.firstChild) container.appendChild(mount.firstChild);
+                mount.style.transform = '';
                 bookMounted = false;
             }
 
@@ -921,12 +1116,33 @@
         document.getElementById('btn-book-mode').onclick = openBookMode;
         document.getElementById('btn-book-mode-header').onclick = openBookMode;
         document.getElementById('btn-book-exit').onclick = closeBookMode;
+        document.getElementById('book-prev').onclick = () => setBookSpread(bookSpread - 1);
+        document.getElementById('book-next').onclick = () => setBookSpread(bookSpread + 1);
+        document.getElementById('book-font').onchange = (e) => {
+            applyBookFont(e.target.value);
+            requestAnimationFrame(() => { measureBook(); setBookSpread(0); });
+        };
         document.getElementById('btn-book-drafts').onclick = () => {
             const open = document.getElementById('book-drawer').classList.contains('open');
             open ? closeBookDrawer() : openBookDrawer();
         };
         document.getElementById('book-drawer-handle').onclick = openBookDrawer;
         document.getElementById('btn-book-drawer-close').onclick = closeBookDrawer;
+
+        // Repagina ao digitar e segue o cursor
+        quillFinal.on('text-change', () => {
+            if (!bookActive()) return;
+            requestAnimationFrame(() => { measureBook(); ensureCaretVisible(); setBookSpread(bookSpread); });
+        });
+        quillFinal.on('selection-change', () => { if (bookActive()) ensureCaretVisible(); });
+
+        window.addEventListener('resize', () => {
+            if (!bookActive()) return;
+            layoutBook();
+            measureBook();
+            setBookSpread(bookSpread);
+            ensureCaretVisible();
+        });
 
         document.addEventListener('keydown', (e) => {
             const active = document.getElementById('book-mode').classList.contains('active');
@@ -939,6 +1155,12 @@
             } else if ((e.ctrlKey || e.metaKey) && e.key === 'b') {
                 e.preventDefault();
                 drawerOpen ? closeBookDrawer() : openBookDrawer();
+            } else if (e.altKey && e.key === 'ArrowRight') {
+                e.preventDefault();
+                setBookSpread(bookSpread + 1);
+            } else if (e.altKey && e.key === 'ArrowLeft') {
+                e.preventDefault();
+                setBookSpread(bookSpread - 1);
             }
         });
 
@@ -2178,6 +2400,7 @@
                 state.connections = proj.state?.connections || [];
                 state.camera = proj.state?.camera || { x: -4000, y: -4000, zoom: 1 };
                 state.finalTextContent = proj.state?.finalTextContent || '';
+                state.bookFont = proj.state?.bookFont || 'georgia';
                 state.panels = proj.state?.panels || { whiteboard: true, drafts: true, final: false };
                 
                 if (proj.state?.drafts && proj.state.drafts.length > 0) {
